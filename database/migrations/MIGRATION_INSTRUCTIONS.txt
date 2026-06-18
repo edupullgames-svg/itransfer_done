@@ -1,0 +1,77 @@
+============================================================================
+MIGRATION INSTRUCTIONS - READ CAREFULLY
+============================================================================
+
+OPTION 1: Run Full Migration (Recommended for NEW installations)
+----------------------------------------------------------------
+1. Backup your database first:
+   mysqldump -u root -p itransfer_db > backup_before_migration.sql
+
+2. Run the main migration:
+   mysql -u root -p itransfer_db < 002_add_view_tracking_and_fixes.sql
+
+3. If you get "column already exists" errors, that's OK - skip to Option 2
+
+
+OPTION 2: Safe Migration (For EXISTING installations with data)
+----------------------------------------------------------------
+1. Backup your database first (ALWAYS DO THIS):
+   mysqldump -u root -p itransfer_db > backup_before_migration.sql
+
+2. Run ONLY the new tables (these use CREATE TABLE IF NOT EXISTS):
+   Copy and run these sections manually from 002_add_view_tracking_and_fixes.sql:
+   - Part 2: transfer_request_views table
+   - Part 3: messages table
+   - Part 4: notifications table
+   - Part 5: match_scores table (if not exists)
+   - Part 6: match_view_tracking table
+   - Part 7: system_diagnostics table
+
+3. Run safe column additions:
+   mysql -u root -p itransfer_db < 002_SAFE_add_columns_only.sql
+
+4. Run safe index additions (will show warnings if exist, ignore them):
+   mysql -u root -p itransfer_db < 002_SAFE_add_indexes_only.sql
+
+5. Run data integrity fixes manually:
+   UPDATE transfer_requests SET status = 'active' WHERE status IS NULL OR status = '';
+   UPDATE transfer_requests SET view_count = 0 WHERE view_count IS NULL;
+   UPDATE transfer_requests SET match_count = 0 WHERE match_count IS NULL;
+
+
+OPTION 3: Manual Step-by-Step (Most Control)
+----------------------------------------------
+Run each section from 002_add_view_tracking_and_fixes.sql ONE AT A TIME
+in phpMyAdmin SQL tab. If you get errors, read them and adjust.
+
+
+VERIFICATION AFTER MIGRATION
+-----------------------------
+1. Check all tables exist:
+   SHOW TABLES LIKE '%view%';
+   SHOW TABLES LIKE 'messages';
+   SHOW TABLES LIKE 'notifications';
+
+2. Check columns were added:
+   DESCRIBE transfer_requests;
+   
+3. Run diagnostic tool:
+   https://www.itransfernamibia.com/admin/system-diagnostics.php
+
+
+TROUBLESHOOTING
+---------------
+Error: "Column already exists"
+  Solution: Use OPTION 2 (Safe Migration) instead
+
+Error: "Duplicate key name"
+  Solution: Ignore warning, index already exists
+
+Error: "Table doesn't exist"
+  Solution: Check database name, user permissions
+
+Error: "Foreign key constraint fails"
+  Solution: Check that users and transfer_requests tables exist first
+
+
+============================================================================

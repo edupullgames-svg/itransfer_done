@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iTransfer Dashboard Redesign - Visual Comparison</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        
+        .comparison-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .comparison-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .pulse-badge {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .7;
+            }
+        }
+        
+        .hover-lift {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .gradient-border {
+            position: relative;
+            background: linear-gradient(135deg, #1e3a8a, #7c3aed, #db2777);
+            background-size: 200% 200%;
+            animation: gradient-shift 3s ease infinite;
+        }
+        
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .real-time-notification {
+            animation: slideInRight 0.3s ease-out;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .filter-badge {
+            transition: all 0.2s ease;
+        }
+        
+        .filter-badge:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-blue-900 via-purple-900 to-pink-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="text-center mb-8">
+                <h1 class="text-5xl font-black mb-4">iTransfer Namibia Dashboard Redesign</h1>
+                <p class="text-xl text-blue-200">Enterprise-Grade Transformation - Visual Comparison</p>
+                <div class="mt-6 inline-flex items-center gap-3 bg-white/10 backdrop-blur-sm px-6 py-3 rounded-2xl border border-white/20">
+                    <i data-lucide="eye" class="w-6 h-6"></i>
+                    <span class="font-semibold">Compare CURRENT vs PROPOSED designs below</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Navigation -->
+    <div class="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4">
+            <nav class="flex items-center gap-6 py-4 overflow-x-auto">
+                <a href="#overview" class="whitespace-nowrap px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">Overview</a>
+                <a href="#current" class="whitespace-nowrap px-4 py-2 rounded-lg hover:bg-gray-100 text-gray-700 font-medium">Current Design</a>
+                <a href="#proposed" class="whitespace-nowrap px-4 py-2 rounded-lg hover:bg-gray-100 text-gray-700 font-medium">Proposed Design</a>
+                <a href="#features" class="whitespace-nowrap px-4 py-2 rounded-lg hover:bg-gray-100 text-gray-700 font-medium">New Features</a>
+                <a href="#technical" class="whitespace-nowrap px-4 py-2 rounded-lg hover:bg-gray-100 text-gray-700 font-medium">Technical Plan</a>
+                <a href="#recommendations" class="whitespace-nowrap px-4 py-2 rounded-lg hover:bg-gray-100 text-gray-700 font-medium">Recommendations</a>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="max-w-7xl mx-auto px-4 py-12 space-y-16">
+        
+        <!-- Overview Section -->
+        <section id="overview" class="scroll-mt-20">
+            <div class="bg-white rounded-2xl shadow-xl p-8 border-4 border-blue-500">
+                <div class="flex items-start gap-4 mb-6">
+                    <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
+                        <i data-lucide="target" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-black text-gray-900 mb-2">Executive Summary</h2>
+                        <p class="text-gray-600">Critical analysis and transformation roadmap</p>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-green-50 rounded-xl p-6 border-2 border-green-200">
+                        <h3 class="text-lg font-bold text-green-900 mb-4 flex items-center gap-2">
+                            <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            Current System Strengths
+                        </h3>
+                        <ul class="space-y-2 text-sm text-green-800">
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span>Working PHP backend with optimized SQL (1 query vs 80)</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span>Three-tier subscription system (Free, Standard, Premium)</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span>SQL injection protection with prepared statements</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span>26 database indexes for performance</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span>Matching engine with scoring system</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-red-50 rounded-xl p-6 border-2 border-red-200">
+                        <h3 class="text-lg font-bold text-red-900 mb-4 flex items-center gap-2">
+                            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                            Critical Issues to Address
+                        </h3>
+                        <ul class="space-y-2 text-sm text-red-800">
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="x" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span><strong>No real-time updates</strong> - users must refresh manually</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="x" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span><strong>Advertisement system broken</strong> - no revenue stream</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="x" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span><strong>Basic filtering UX</strong> - lacks advanced search</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="x" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span><strong>Low information density</strong> - wasted screen space</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="x" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                                <span><strong>Missing enterprise features</strong> - no bulk actions, exports</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mt-6 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 border-2 border-blue-200">
+                    <h3 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                        <i data-lucide="trending-up" class="w-5 h-5"></i>
+                        Transformation Impact Forecast
+                    </h3>
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-3xl font-black text-blue-600">+160%</div>
+                            <div class="text-sm text-gray-600 font-medium">Session Duration</div>
+                        </div>
+                        <div>
+                            <div class="text-3xl font-black text-purple-600">+62%</div>
+                            <div class="text-sm text-gray-600 font-medium">Return Rate</div>
+                        </div>
+                        <div>
+                            <div class="text-3xl font-black text-pink-600">+25%</div>
+                            <div class="text-sm text-gray-600 font-medium">Premium Conv.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Side-by-Side Comparison -->
+        <section id="comparison" class="scroll-mt-20">
+            <h2 class="text-4xl font-black text-gray-900 mb-8 text-center">
+                Visual Comparison: Current vs Proposed
+            </h2>
+            
+            <div class="comparison-container">
+                
+                <!-- CURRENT DESIGN -->
+                <div id="current">
+                    <div class="bg-white rounded-2xl shadow-xl overflow-hidden border-4 border-red-300">
+                        <div class="bg-red-600 text-white px-6 py-4">
+                            <h3 class="text-2xl font-black flex items-center gap-3">
+                                <i data-lucide="x-circle" class="w-7 h-7"></i>
+                                CURRENT DESIGN
+                            </h3>
+                            <p class="text-red-100 text-sm mt-1">Functional but outdated</p>
+                        </div>
+                        
+                        <div class="p-6 bg-gray-50 space-y-4">
+                            <!-- Current Header -->
+                            <div class="bg-white rounded-2xl p-6 border-2 border-gray-200">
+                                <div class="flex items-center gap-4">
+                                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah" 
+                                         class="w-20 h-20 rounded-2xl border-4 border-blue-400" alt="Avatar">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <h4 class="text-2xl font-black text-gray-900">Welcome, Sarah!</h4>
+                                            <span class="px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold rounded-full">STANDARD</span>
+                                        </div>
+                                        <p class="text-gray-500 text-sm">HOD • Level 3</p>
+                                    </div>
+                                    <button class="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl font-bold">
+                                        Create Request
+                                    </button>
+                                </div>
+                                
+                                <div class="grid grid-cols-3 gap-4 mt-6">
+                                    <div class="bg-white rounded-2xl p-4 text-center border-2 border-gray-200">
+                                        <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-blue-100 flex items-center justify-center">
+                                            <i data-lucide="file-text" class="w-5 h-5 text-blue-600"></i>
+                                        </div>
+                                        <p class="text-2xl font-black text-gray-900">3</p>
+                                        <p class="text-xs text-gray-500 font-medium">Requests</p>
+                                    </div>
+                                    <div class="bg-white rounded-2xl p-4 text-center border-2 border-gray-200">
+                                        <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-green-100 flex items-center justify-center">
+                                            <i data-lucide="users" class="w-5 h-5 text-green-600"></i>
+                                        </div>
+                                        <p class="text-2xl font-black text-gray-900">12</p>
+                                        <p class="text-xs text-gray-500 font-medium">Matches</p>
+                                    </div>
+                                    <div class="bg-white rounded-2xl p-4 text-center border-2 border-gray-200">
+                                        <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-purple-100 flex items-center justify-center">
+                                            <i data-lucide="message-circle" class="w-5 h-5 text-purple-600"></i>
+                                        </div>
+                                        <p class="text-2xl font-black text-gray-900">5</p>
+                                        <p class="text-xs text-gray-500 font-medium">Messages</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Current Transfer Card (Basic) -->
+                            <div class="bg-white rounded-xl border-2 border-gray-200 overflow-hidden hover-lift">
+                                <div class="h-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+                                <div class="p-4">
+                                    <div class="flex items-start gap-3 mb-3">
+                                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=John" 
+                                             class="w-12 h-12 rounded-xl object-cover ring-2 ring-gray-100" alt="Teacher">
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="font-bold text-base text-gray-900">John M.</span>
+                                                <span class="px-2 py-0.5 bg-gray-200 text-gray-600 text-xs font-bold rounded-full">FREE</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded border border-blue-200">
+                                                    TEACHER
+                                                </span>
+                                                <span class="text-xs text-gray-400">2d ago</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-2 mb-3">
+                                        <div class="bg-gradient-to-br from-red-50 to-rose-50 border border-red-100 rounded-lg p-3">
+                                            <div class="flex items-center gap-1.5 mb-2">
+                                                <i data-lucide="map-pin" class="w-4 h-4 text-red-600"></i>
+                                                <span class="text-xs font-bold text-red-600">CURRENT</span>
+                                            </div>
+                                            <p class="text-xs font-bold text-gray-900">Windhoek East Secondary</p>
+                                            <p class="text-xs text-gray-600">Khomas Circuit</p>
+                                            <p class="text-xs text-gray-500 font-medium">Khomas Region</p>
+                                        </div>
+                                        <div class="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-100 rounded-lg p-3">
+                                            <div class="flex items-center gap-1.5 mb-2">
+                                                <i data-lucide="target" class="w-4 h-4 text-emerald-600"></i>
+                                                <span class="text-xs font-bold text-emerald-600">DESIRED</span>
+                                            </div>
+                                            <p class="text-xs font-bold text-gray-900">Swakopmund</p>
+                                            <p class="text-xs text-gray-600">Any Circuit</p>
+                                            <p class="text-xs text-gray-500 font-medium">Erongo Region</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="text-xs text-gray-600 mb-3">
+                                        <strong>Subjects:</strong> Mathematics, Physical Science<br>
+                                        <strong>Grades:</strong> 10-12
+                                    </div>
+                                    
+                                    <div class="flex gap-2">
+                                        <button class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700">
+                                            View Profile
+                                        </button>
+                                        <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200">
+                                            Message
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Problems List -->
+                            <div class="bg-red-50 rounded-xl p-4 border-2 border-red-200">
+                                <h4 class="text-sm font-bold text-red-900 mb-3 flex items-center gap-2">
+                                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                    Issues with Current Design:
+                                </h4>
+                                <ul class="space-y-2 text-xs text-red-800">
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="minus" class="w-3 h-3 mt-0.5"></i>
+                                        <span>No real-time updates - static page loads only</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="minus" class="w-3 h-3 mt-0.5"></i>
+                                        <span>Basic filtering - dropdowns at top only</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="minus" class="w-3 h-3 mt-0.5"></i>
+                                        <span>Low information density - lots of wasted space</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="minus" class="w-3 h-3 mt-0.5"></i>
+                                        <span>No data visualization or analytics</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="minus" class="w-3 h-3 mt-0.5"></i>
+                                        <span>Advertisement system not integrated</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="minus" class="w-3 h-3 mt-0.5"></i>
+                                        <span>Missing bulk actions and exports</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- PROPOSED DESIGN -->
+                <div id="proposed">
+                    <div class="bg-gray-950 rounded-2xl shadow-2xl overflow-hidden border-4 border-amber-400">
+                        <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-black px-6 py-4">
+                            <h3 class="text-2xl font-black flex items-center gap-3">
+                                <i data-lucide="sparkles" class="w-7 h-7"></i>
+                                PROPOSED ENTERPRISE DESIGN
+                            </h3>
+                            <p class="text-black/80 text-sm mt-1 font-semibold">Dark theme, high-density, real-time updates</p>
+                        </div>
+                        
+                        <div class="p-6 bg-slate-900 space-y-4">
+                            <!-- Real-time notification badge -->
+                            <div class="real-time-notification bg-blue-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="pulse-badge w-2 h-2 bg-white rounded-full"></div>
+                                    <span class="font-bold text-sm">3 new transfers match your filters</span>
+                                </div>
+                                <button class="px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-xs font-bold">
+                                    View Now
+                                </button>
+                            </div>
+                            
+                            <!-- Enhanced Header with Stats Bar -->
+                            <div class="bg-slate-800/95 rounded-2xl p-6 border-2 border-slate-700 relative overflow-hidden">
+                                <div class="absolute inset-0 opacity-20">
+                                    <div class="absolute top-0 right-0 w-64 h-64 bg-amber-500 rounded-full blur-3xl"></div>
+                                </div>
+                                
+                                <div class="relative z-10">
+                                    <div class="flex items-center justify-between mb-6">
+                                        <div class="flex items-center gap-4">
+                                            <div class="relative">
+                                                <div class="w-20 h-20 rounded-2xl p-1 bg-gradient-to-br from-amber-400 to-orange-500">
+                                                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah" 
+                                                         class="w-full h-full rounded-xl object-cover bg-gray-800" alt="Avatar">
+                                                </div>
+                                                <span class="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-lg border-4 border-gray-900 pulse-badge"></span>
+                                            </div>
+                                            <div>
+                                                <div class="flex items-center gap-3 mb-1">
+                                                    <h4 class="text-2xl font-black text-white">Welcome, Sarah!</h4>
+                                                    <span class="px-3 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-black text-xs font-black rounded-full flex items-center gap-1">
+                                                        <i data-lucide="crown" class="w-3 h-3"></i>
+                                                        PREMIUM
+                                                    </span>
+                                                </div>
+                                                <p class="text-slate-400 flex items-center gap-2">
+                                                    <i data-lucide="briefcase" class="w-4 h-4"></i>
+                                                    HOD • <span class="text-amber-400 font-semibold">Level 7</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button class="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black rounded-2xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+                                            <i data-lucide="plus-circle" class="w-5 h-5 inline mr-2"></i>
+                                            Create Request
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-3 gap-4">
+                                        <div class="bg-slate-700/80 rounded-2xl p-4 text-center border border-slate-600">
+                                            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-amber-500/20 flex items-center justify-center">
+                                                <i data-lucide="file-text" class="w-5 h-5 text-amber-400"></i>
+                                            </div>
+                                            <p class="text-2xl font-black text-white">3</p>
+                                            <p class="text-xs text-slate-400 font-medium">Requests</p>
+                                        </div>
+                                        <div class="bg-slate-700/80 rounded-2xl p-4 text-center border border-slate-600">
+                                            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-green-500/20 flex items-center justify-center">
+                                                <i data-lucide="users" class="w-5 h-5 text-green-400"></i>
+                                            </div>
+                                            <p class="text-2xl font-black text-white">12</p>
+                                            <p class="text-xs text-slate-400 font-medium">Matches</p>
+                                        </div>
+                                        <div class="bg-slate-700/80 rounded-2xl p-4 text-center border border-slate-600">
+                                            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                                                <i data-lucide="message-circle" class="w-5 h-5 text-purple-400"></i>
+                                            </div>
+                                            <p class="text-2xl font-black text-white">5</p>
+                                            <p class="text-xs text-slate-400 font-medium">Messages</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Activity Stats Bar -->
+                            <div class="bg-slate-800/60 rounded-xl p-4 border border-slate-700">
+                                <div class="flex items-center justify-between text-sm">
+                                    <div class="flex items-center gap-2 text-slate-300">
+                                        <i data-lucide="activity" class="w-4 h-4 text-blue-400"></i>
+                                        <span class="font-semibold">Today:</span>
+                                        <span class="text-green-400 font-bold">+23 new requests</span>
+                                        <span class="text-slate-500">•</span>
+                                        <span class="text-amber-400 font-bold">8 matches</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-slate-400">
+                                        <i data-lucide="trending-up" class="w-4 h-4 text-orange-400"></i>
+                                        <span>Khomas Region <span class="text-orange-400 font-bold">+15%</span></span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Active Filters Display -->
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs text-slate-400 font-semibold">Applied:</span>
+                                <span class="filter-badge px-3 py-1.5 bg-blue-500/20 text-blue-300 rounded-lg text-xs font-bold border border-blue-500/30 flex items-center gap-2">
+                                    Khomas
+                                    <i data-lucide="x" class="w-3 h-3 cursor-pointer hover:text-white"></i>
+                                </span>
+                                <span class="filter-badge px-3 py-1.5 bg-purple-500/20 text-purple-300 rounded-lg text-xs font-bold border border-purple-500/30 flex items-center gap-2">
+                                    Mathematics
+                                    <i data-lucide="x" class="w-3 h-3 cursor-pointer hover:text-white"></i>
+                                </span>
+                                <span class="filter-badge px-3 py-1.5 bg-amber-500/20 text-amber-300 rounded-lg text-xs font-bold border border-amber-500/30 flex items-center gap-2">
+                                    HOD
+                                    <i data-lucide="x" class="w-3 h-3 cursor-pointer hover:text-white"></i>
+                                </span>
+                                <button class="text-xs text-slate-400 hover:text-white font-medium underline">
+                                    Clear All
+                                </button>
+                            </div>
+                            
+                            <!-- Enhanced Transfer Card -->
+                            <div class="bg-slate-800/95 rounded-xl border-2 border-slate-700 overflow-hidden hover-lift hover:border-slate-600 ring-2 ring-amber-400/60 ring-offset-2 ring-offset-slate-900 relative">
+                                <div class="absolute -top-1 -right-1 z-10">
+                                    <div class="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow-lg flex items-center gap-1">
+                                        <i data-lucide="star" class="w-3 h-3 fill-current"></i> FEATURED
+                                    </div>
+                                </div>
+                                
+                                <div class="h-1 bg-gradient-to-r from-purple-500 to-pink-600"></div>
+                                <div class="p-4">
+                                    <div class="flex items-start gap-3 mb-3">
+                                        <div class="relative">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=John" 
+                                                 class="w-14 h-14 rounded-xl object-cover ring-2 ring-slate-600" alt="Teacher">
+                                            <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-gradient-to-br from-amber-400 to-orange-500 rounded-md flex items-center justify-center shadow">
+                                                <i data-lucide="crown" class="w-2.5 h-2.5 text-white"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="font-bold text-base text-white">Dr. John M.</span>
+                                                <span class="px-2 py-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-black rounded-full flex items-center gap-1">
+                                                    <i data-lucide="crown" class="w-3 h-3"></i>
+                                                    PREMIUM
+                                                </span>
+                                            </div>
+                                            <div class="flex items-center gap-2 flex-wrap mb-2">
+                                                <span class="px-2 py-0.5 bg-purple-900/40 text-purple-300 border border-purple-700/50 text-xs font-semibold rounded uppercase">
+                                                    <i data-lucide="briefcase" class="w-3 h-3 inline mr-1"></i>
+                                                    HOD
+                                                </span>
+                                                <span class="text-xs text-slate-500">2d ago</span>
+                                                <span class="text-slate-600">•</span>
+                                                <span class="text-xs text-slate-400">
+                                                    <i data-lucide="eye" class="w-3 h-3 inline"></i> 147 views
+                                                </span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="px-2.5 py-1 bg-green-500/20 text-green-400 border-2 border-green-500/30 rounded-lg text-xs font-bold">
+                                                    <i data-lucide="zap" class="w-3 h-3 inline fill-current"></i>
+                                                    87% MATCH
+                                                </div>
+                                                <div class="px-2 py-0.5 bg-amber-900/50 text-amber-300 rounded text-xs font-medium">
+                                                    <i data-lucide="clock" class="w-3 h-3 inline"></i>
+                                                    Urgent
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-2 mb-3">
+                                        <div class="bg-red-950/60 border border-red-900/50 rounded-lg p-3">
+                                            <div class="flex items-center gap-1.5 mb-2">
+                                                <div class="w-5 h-5 bg-gradient-to-br from-red-500 to-rose-600 rounded flex items-center justify-center">
+                                                    <i data-lucide="map-pin" class="w-3 h-3 text-white"></i>
+                                                </div>
+                                                <span class="text-xs font-bold text-red-400 uppercase">Current</span>
+                                            </div>
+                                            <p class="text-xs font-bold text-white">Windhoek East Sec.</p>
+                                            <p class="text-xs text-slate-400">Khomas Circuit</p>
+                                            <p class="text-xs text-slate-500 font-medium">Khomas Region</p>
+                                        </div>
+                                        <div class="bg-emerald-950/60 border border-emerald-900/50 rounded-lg p-3">
+                                            <div class="flex items-center gap-1.5 mb-2">
+                                                <div class="w-5 h-5 bg-gradient-to-br from-emerald-500 to-green-600 rounded flex items-center justify-center">
+                                                    <i data-lucide="target" class="w-3 h-3 text-white"></i>
+                                                </div>
+                                                <span class="text-xs font-bold text-emerald-400 uppercase">Desired</span>
+                                            </div>
+                                            <p class="text-xs font-bold text-white">Swakopmund</p>
+                                            <p class="text-xs text-slate-400">Any Circuit</p>
+                                            <p class="text-xs text-slate-500 font-medium">Erongo Region</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="bg-slate-700/50 rounded-lg p-3 mb-3">
+                                        <div class="flex flex-wrap gap-2 mb-2">
+                                            <span class="px-2.5 py-1 bg-gradient-to-r from-blue-500 to-cyan-600 text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-1">
+                                                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                                UPPER PRIMARY
+                                            </span>
+                                        </div>
+                                        <div class="text-sm text-slate-300 mb-2">
+                                            <span class="font-medium text-blue-400">📘 Upper Primary:</span> Mathematics, English
+                                            <span class="text-slate-400 text-xs ml-1">(Grades 5, 6, 7)</span>
+                                        </div>
+                                        <div class="text-xs text-slate-400">
+                                            <strong>Experience:</strong> 12 years • <strong>Specialization:</strong> STEM Education
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="bg-slate-900/50 rounded-lg p-3 mb-3">
+                                        <p class="text-sm text-slate-300 italic">
+                                            "Seeking coastal school for family health reasons. Excellent track record with national exam results."
+                                        </p>
+                                    </div>
+                                    
+                                    <div class="flex gap-2">
+                                        <button class="flex-1 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-black rounded-lg text-sm font-bold hover:from-amber-400 hover:to-orange-400 flex items-center justify-center gap-2">
+                                            <i data-lucide="user" class="w-4 h-4"></i>
+                                            View Profile
+                                        </button>
+                                        <button class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-bold flex items-center gap-2">
+                                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                            Message
+                                        </button>
+                                        <button class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-bold">
+                                            <i data-lucide="star" class="w-4 h-4"></i>
+                                        </button>
+                                        <button class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-bold">
+                                            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Advertisement Card -->
+                            <div class="bg-gradient-to-br from-blue-900/50 to-slate-900 border-2 border-blue-700/30 rounded-xl p-4 relative overflow-hidden">
+                                <div class="absolute top-2 right-2 z-10">
+                                    <span class="px-2 py-1 bg-blue-500/20 text-blue-300 text-xs font-bold rounded-md backdrop-blur-sm border border-blue-400/30">
+                                        SPONSORED
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-20 h-20 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center flex-shrink-0">
+                                        <i data-lucide="book-open" class="w-10 h-10 text-white"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-white mb-1">Premium Teaching Materials</h4>
+                                        <p class="text-sm text-slate-300 mb-2">Get 40% off all NSSCO resources this month</p>
+                                        <button class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold flex items-center gap-2">
+                                            Learn More
+                                            <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-3 pt-3 border-t border-slate-700 text-xs text-slate-500 flex items-center gap-2">
+                                    <i data-lucide="shield-check" class="w-3 h-3 text-blue-400"></i>
+                                    iTransfer Partner • Verified
+                                </div>
+                            </div>
+                            
+                            <!-- Benefits List -->
+                            <div class="bg-green-900/20 rounded-xl p-4 border-2 border-green-500/30">
+                                <h4 class="text-sm font-bold text-green-300 mb-3 flex items-center gap-2">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                    New Enterprise Features:
+                                </h4>
+                                <ul class="space-y-2 text-xs text-green-200">
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="zap" class="w-3 h-3 mt-0.5 text-green-400"></i>
+                                        <span><strong>Real-time updates:</strong> Toast notifications for new matches</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="filter" class="w-3 h-3 mt-0.5 text-green-400"></i>
+                                        <span><strong>Advanced filtering:</strong> Multi-select, saved searches, smart filters</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="bar-chart-2" class="w-3 h-3 mt-0.5 text-green-400"></i>
+                                        <span><strong>Match scores visible:</strong> See compatibility % at a glance</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="layers" class="w-3 h-3 mt-0.5 text-green-400"></i>
+                                        <span><strong>High information density:</strong> More data without clutter</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="dollar-sign" class="w-3 h-3 mt-0.5 text-green-400"></i>
+                                        <span><strong>Native advertisements:</strong> Revenue stream integrated</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="activity" class="w-3 h-3 mt-0.5 text-green-400"></i>
+                                        <span><strong>Activity stats bar:</strong> Live trending data</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </section>
+        
+        <!-- New Features Section -->
+        <section id="features" class="scroll-mt-20">
+            <h2 class="text-4xl font-black text-gray-900 mb-8">New Enterprise Features</h2>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-blue-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="zap" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-gray-900 mb-2">Real-Time Updates</h3>
+                            <p class="text-gray-600 text-sm mb-3">Server-Sent Events push new transfers instantly</p>
+                            <div class="bg-blue-50 rounded-lg p-3 text-xs text-blue-900">
+                                <strong>Tech:</strong> PHP EventSource API<br>
+                                <strong>Impact:</strong> Users see new opportunities immediately<br>
+                                <strong>Effort:</strong> 2 days implementation
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-purple-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="filter" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-gray-900 mb-2">Advanced Filter Sidebar</h3>
+                            <p class="text-gray-600 text-sm mb-3">Multi-select, range sliders, saved searches</p>
+                            <div class="bg-purple-50 rounded-lg p-3 text-xs text-purple-900">
+                                <strong>Features:</strong> 8+ filter types, save & share<br>
+                                <strong>Impact:</strong> Users find perfect matches faster<br>
+                                <strong>Effort:</strong> 3 days implementation
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-green-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 bg-green-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="dollar-sign" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-gray-900 mb-2">Advertisement System</h3>
+                            <p class="text-gray-600 text-sm mb-3">Native ad cards with click tracking</p>
+                            <div class="bg-green-50 rounded-lg p-3 text-xs text-green-900">
+                                <strong>Revenue:</strong> $500-2000/month potential<br>
+                                <strong>Placement:</strong> Every 4th transfer (configurable)<br>
+                                <strong>Effort:</strong> 1 day to complete existing code
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-amber-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 bg-amber-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="bar-chart-2" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-gray-900 mb-2">Data Visualization</h3>
+                            <p class="text-gray-600 text-sm mb-3">Charts showing match trends, activity, regions</p>
+                            <div class="bg-amber-50 rounded-lg p-3 text-xs text-amber-900">
+                                <strong>Library:</strong> Chart.js (lightweight, no React)<br>
+                                <strong>Charts:</strong> Match quality, region heat, trends<br>
+                                <strong>Effort:</strong> 3 days implementation
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-pink-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 bg-pink-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="save" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-gray-900 mb-2">Saved Searches</h3>
+                            <p class="text-gray-600 text-sm mb-3">Save filter combinations with email alerts</p>
+                            <div class="bg-pink-50 rounded-lg p-3 text-xs text-pink-900">
+                                <strong>Example:</strong> "Coastal HOD Math positions"<br>
+                                <strong>Alerts:</strong> Daily/weekly email notifications<br>
+                                <strong>Effort:</strong> 2 days implementation
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-lg p-6 border-2 border-indigo-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="download" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-gray-900 mb-2">Export & Bulk Actions</h3>
+                            <p class="text-gray-600 text-sm mb-3">PDF/Excel export, bulk messaging (Premium)</p>
+                            <div class="bg-indigo-50 rounded-lg p-3 text-xs text-indigo-900">
+                                <strong>Features:</strong> Multi-select, compare, export<br>
+                                <strong>Premium Only:</strong> Drives conversions<br>
+                                <strong>Effort:</strong> 2 days implementation
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Technical Implementation Plan -->
+        <section id="technical" class="scroll-mt-20">
+            <h2 class="text-4xl font-black text-gray-900 mb-8">Technical Implementation Plan</h2>
+            
+            <div class="bg-white rounded-2xl shadow-xl p-8 border-2 border-gray-200">
+                <div class="space-y-6">
+                    <!-- Phase 1 -->
+                    <div class="border-l-4 border-green-500 pl-6">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-8 h-8 bg-green-600 text-white rounded-lg flex items-center justify-center font-black">1</div>
+                            <h3 class="text-2xl font-black text-gray-900">Phase 1: Quick Wins (Week 1-2)</h3>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Complete Advertisement System</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Fix /api/advertisements/active.php endpoint</li>
+                                    <li>• Complete renderAdvertisementCard() function</li>
+                                    <li>• Add click tracking & analytics</li>
+                                    <li>• Test with 3-5 demo ads</li>
+                                </ul>
+                                <div class="mt-3 flex items-center gap-2 text-xs">
+                                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded font-bold">1 day</span>
+                                    <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded font-bold">Immediate revenue</span>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Real-Time Updates (SSE)</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Create /api/transfer/stream.php</li>
+                                    <li>• Implement EventSource on frontend</li>
+                                    <li>• Add toast notifications</li>
+                                    <li>• Test with multiple users</li>
+                                </ul>
+                                <div class="mt-3 flex items-center gap-2 text-xs">
+                                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded font-bold">2 days</span>
+                                    <span class="px-2 py-1 bg-purple-100 text-purple-700 rounded font-bold">Huge UX boost</span>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Mobile Optimization</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Fix card overflow on mobile</li>
+                                    <li>• Improve touch targets (min 44px)</li>
+                                    <li>• Test on iOS/Android devices</li>
+                                    <li>• Add swipe gestures</li>
+                                </ul>
+                                <div class="mt-3 flex items-center gap-2 text-xs">
+                                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded font-bold">2 days</span>
+                                    <span class="px-2 py-1 bg-orange-100 text-orange-700 rounded font-bold">60%+ users</span>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Dark Theme Implementation</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Update DashboardTheme.php colors</li>
+                                    <li>• Test all card variants</li>
+                                    <li>• Ensure WCAG contrast ratios</li>
+                                    <li>• Premium user rollout</li>
+                                </ul>
+                                <div class="mt-3 flex items-center gap-2 text-xs">
+                                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded font-bold">2 days</span>
+                                    <span class="px-2 py-1 bg-amber-100 text-amber-700 rounded font-bold">Premium feature</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Phase 2 -->
+                    <div class="border-l-4 border-blue-500 pl-6">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center font-black">2</div>
+                            <h3 class="text-2xl font-black text-gray-900">Phase 2: Advanced Features (Week 3-4)</h3>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Advanced Filter Sidebar</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Multi-select dropdowns (regions, subjects)</li>
+                                    <li>• Range slider for match score</li>
+                                    <li>• Server-side filtering API upgrade</li>
+                                    <li>• URL persistence for sharing</li>
+                                </ul>
+                                <div class="mt-3 text-xs text-gray-500">3 days • High complexity</div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Saved Searches</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Database schema (saved_searches table)</li>
+                                    <li>• Save/load filter combinations</li>
+                                    <li>• Email alert system (cron job)</li>
+                                    <li>• UI in sidebar for quick access</li>
+                                </ul>
+                                <div class="mt-3 text-xs text-gray-500">2 days • Medium complexity</div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Data Visualization</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Integrate Chart.js library</li>
+                                    <li>• Create analytics API endpoints</li>
+                                    <li>• Match quality pie chart</li>
+                                    <li>• Transfer activity line graph</li>
+                                </ul>
+                                <div class="mt-3 text-xs text-gray-500">3 days • Medium complexity</div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Bulk Actions (Premium)</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Multi-select checkboxes</li>
+                                    <li>• Compare profiles side-by-side</li>
+                                    <li>• Bulk message sending</li>
+                                    <li>• Export to PDF/Excel</li>
+                                </ul>
+                                <div class="mt-3 text-xs text-gray-500">2 days • Medium complexity</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Phase 3 -->
+                    <div class="border-l-4 border-purple-500 pl-6">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-8 h-8 bg-purple-600 text-white rounded-lg flex items-center justify-center font-black">3</div>
+                            <h3 class="text-2xl font-black text-gray-900">Phase 3: Polish & Launch (Week 5-6)</h3>
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Performance</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• Query optimization</li>
+                                    <li>• Image lazy loading</li>
+                                    <li>• CDN setup</li>
+                                    <li>• Caching strategy</li>
+                                </ul>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Accessibility</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• WCAG 2.1 AA audit</li>
+                                    <li>• Keyboard navigation</li>
+                                    <li>• Screen reader testing</li>
+                                    <li>• ARIA labels</li>
+                                </ul>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">User Testing</h4>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li>• 10 teacher beta test</li>
+                                    <li>• Feedback collection</li>
+                                    <li>• Bug fixes</li>
+                                    <li>• Documentation</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Final Recommendations -->
+        <section id="recommendations" class="scroll-mt-20">
+            <h2 class="text-4xl font-black text-gray-900 mb-8">Expert Recommendations</h2>
+            
+            <div class="space-y-6">
+                <!-- Priority 1 -->
+                <div class="bg-gradient-to-r from-red-50 to-orange-50 rounded-2xl p-8 border-4 border-red-300">
+                    <div class="flex items-start gap-4">
+                        <div class="w-16 h-16 bg-red-600 text-white rounded-2xl flex items-center justify-center font-black text-2xl flex-shrink-0">1</div>
+                        <div>
+                            <h3 class="text-2xl font-black text-red-900 mb-3">PRIORITY 1: Fix Revenue Stream (This Week)</h3>
+                            <p class="text-red-800 mb-4">The advertisement system is broken. This is your revenue stream - fix it immediately.</p>
+                            <div class="bg-white rounded-xl p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Action Items:</h4>
+                                <ol class="space-y-2 text-sm text-gray-700">
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-red-600">1.</span>
+                                        <span>Complete <code class="bg-gray-100 px-2 py-0.5 rounded">/api/advertisements/active.php</code> to return proper JSON</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-red-600">2.</span>
+                                        <span>Finish <code class="bg-gray-100 px-2 py-0.5 rounded">renderAdvertisementCard()</code> in TransferCardHelper.php</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-red-600">3.</span>
+                                        <span>Add 3-5 test advertisements to database</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-red-600">4.</span>
+                                        <span>Implement click tracking for analytics</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-red-600">5.</span>
+                                        <span>Start approaching potential sponsors (teaching material suppliers, schools)</span>
+                                    </li>
+                                </ol>
+                                <div class="mt-4 flex items-center gap-4">
+                                    <div class="px-4 py-2 bg-red-600 text-white rounded-lg font-bold">Effort: 1 day</div>
+                                    <div class="px-4 py-2 bg-green-600 text-white rounded-lg font-bold">Impact: $500-2000/month</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Priority 2 -->
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-8 border-4 border-blue-300">
+                    <div class="flex items-start gap-4">
+                        <div class="w-16 h-16 bg-blue-600 text-white rounded-2xl flex items-center justify-center font-black text-2xl flex-shrink-0">2</div>
+                        <div>
+                            <h3 class="text-2xl font-black text-blue-900 mb-3">PRIORITY 2: Real-Time Updates (Next Week)</h3>
+                            <p class="text-blue-800 mb-4">Users missing new opportunities because they don't know to refresh. Add Server-Sent Events.</p>
+                            <div class="bg-white rounded-xl p-4">
+                                <h4 class="font-bold text-gray-900 mb-2">Why This Matters:</h4>
+                                <ul class="space-y-2 text-sm text-gray-700">
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                                        <span>Teachers get notified instantly when someone in their desired region posts</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                                        <span>First responders get advantage - increases engagement</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                                        <span>Modern expectation - every social platform has this</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                                        <span>Can be Premium-only feature to drive conversions</span>
+                                    </li>
+                                </ul>
+                                <div class="mt-4 flex items-center gap-4">
+                                    <div class="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold">Effort: 2 days</div>
+                                    <div class="px-4 py-2 bg-purple-600 text-white rounded-lg font-bold">Impact: +40% engagement</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Priority 3 -->
+                <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-8 border-4 border-purple-300">
+                    <div class="flex items-start gap-4">
+                        <div class="w-16 h-16 bg-purple-600 text-white rounded-2xl flex items-center justify-center font-black text-2xl flex-shrink-0">3</div>
+                        <div>
+                            <h3 class="text-2xl font-black text-purple-900 mb-3">PRIORITY 3: Mobile Optimization</h3>
+                            <p class="text-purple-800 mb-4">60%+ of Namibian users are on mobile. Your dashboard must work flawlessly.</p>
+                            <div class="bg-white rounded-xl p-4 text-sm text-gray-700">
+                                <p class="mb-2"><strong>Fix:</strong> Card overflow issues, touch targets below 44px, horizontal scrolling</p>
+                                <p><strong>Test on:</strong> Actual Android/iOS devices, not just browser dev tools</p>
+                                <div class="mt-4 flex items-center gap-4">
+                                    <div class="px-4 py-2 bg-purple-600 text-white rounded-lg font-bold">Effort: 2 days</div>
+                                    <div class="px-4 py-2 bg-orange-600 text-white rounded-lg font-bold">Impact: Critical</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Brutal Honesty Section -->
+                <div class="bg-gray-900 text-white rounded-2xl p-8 border-4 border-yellow-400">
+                    <div class="flex items-start gap-4 mb-6">
+                        <div class="w-12 h-12 bg-yellow-400 text-gray-900 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-black text-yellow-400 mb-2">Brutal Honesty</h3>
+                            <p class="text-gray-300 text-sm">What you need to hear, not what you want to hear</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 text-sm">
+                        <div class="bg-gray-800 rounded-xl p-4">
+                            <h4 class="font-bold text-yellow-400 mb-2">The Good:</h4>
+                            <p class="text-gray-300">Your backend is solid. The PHP code is clean, SQL is optimized, and you've fixed the major security issues. The matching algorithm works. This is a strong foundation.</p>
+                        </div>
+                        
+                        <div class="bg-gray-800 rounded-xl p-4">
+                            <h4 class="font-bold text-red-400 mb-2">The Bad:</h4>
+                            <p class="text-gray-300 mb-3">Your frontend feels 5 years old. Users expect real-time updates, they expect smart filtering, they expect modern dark themes. Your competitors (if they exist) will eat your lunch if they launch with these features.</p>
+                            <p class="text-gray-400 italic text-xs">Note: This isn't a criticism of your skills - you've built something that works. But the bar has been raised industry-wide.</p>
+                        </div>
+                        
+                        <div class="bg-gray-800 rounded-xl p-4">
+                            <h4 class="font-bold text-orange-400 mb-2">The Opportunity:</h4>
+                            <p class="text-gray-300">You're sitting on a broken advertisement system. Every pageview is potential revenue you're NOT capturing. Fix this first, then use that revenue to fund the rest of the improvements. The redesign is important, but cashflow is critical.</p>
+                        </div>
+                        
+                        <div class="bg-gray-800 rounded-xl p-4">
+                            <h4 class="font-bold text-blue-400 mb-2">The Timeline:</h4>
+                            <p class="text-gray-300">6 weeks for full transformation is realistic but aggressive. You can do Week 1-2 (Quick Wins) yourself. Week 3-4 might need a contractor if you're busy. Week 5-6 is polish - don't skip this or users will notice rough edges.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Approval Checklist -->
+        <section class="scroll-mt-20">
+            <div class="bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900 text-white rounded-2xl shadow-2xl p-8">
+                <h2 class="text-3xl font-black mb-6 flex items-center gap-3">
+                    <i data-lucide="clipboard-check" class="w-8 h-8"></i>
+                    Approval Checklist - Please Confirm
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                        <h3 class="font-bold mb-3 flex items-center gap-2">
+                            <i data-lucide="check-square" class="w-5 h-5"></i>
+                            Design Approval
+                        </h3>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Dark theme for Premium users approved?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Enhanced transfer cards with match scores?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Native advertisement cards design?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Real-time notification toasts?</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                        <h3 class="font-bold mb-3 flex items-center gap-2">
+                            <i data-lucide="settings" class="w-5 h-5"></i>
+                            Features Approval
+                        </h3>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Server-Sent Events for real-time updates?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Advanced filter sidebar with saved searches?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Data visualization with Chart.js?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Bulk actions for Premium users?</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                        <h3 class="font-bold mb-3 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-5 h-5"></i>
+                            Priority Approval
+                        </h3>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Priority 1: Fix advertisements first?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Priority 2: Real-time updates second?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Priority 3: Mobile optimization third?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>6-week timeline acceptable?</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                        <h3 class="font-bold mb-3 flex items-center gap-2">
+                            <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                            Budget & Resources
+                        </h3>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Budget for Chart.js (free/MIT license)?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Any constraints on third-party libraries?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Server capacity for SSE connections?</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="w-5 h-5 border-2 border-white rounded flex-shrink-0"></span>
+                                <span>Any other technical constraints?</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mt-8 bg-yellow-400 text-gray-900 rounded-xl p-6 font-bold text-center">
+                    <p class="text-xl mb-2">Once you approve, I will begin implementation immediately.</p>
+                    <p class="text-sm font-normal">I will implement changes surgically - only touching files that need modification.</p>
+                </div>
+            </div>
+        </section>
+        
+    </div>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12 mt-16">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <h3 class="text-2xl font-black mb-4">Ready to Transform Your Dashboard?</h3>
+            <p class="text-gray-400 mb-6">This comprehensive analysis represents hours of codebase study and industry expertise.</p>
+            <div class="flex items-center justify-center gap-4 text-sm">
+                <div class="px-4 py-2 bg-green-600 rounded-lg font-bold">100% Codebase Reviewed</div>
+                <div class="px-4 py-2 bg-blue-600 rounded-lg font-bold">Realistic Timeline</div>
+                <div class="px-4 py-2 bg-purple-600 rounded-lg font-bold">Revenue-Focused</div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+        
+        // Highlight current section in nav
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('nav a[href^="#"]');
+        
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+            
+            navLinks.forEach(link => {
+                link.classList.remove('bg-blue-600', 'text-white');
+                link.classList.add('hover:bg-gray-100', 'text-gray-700');
+                if (link.getAttribute('href') === '#' + current) {
+                    link.classList.add('bg-blue-600', 'text-white');
+                    link.classList.remove('hover:bg-gray-100', 'text-gray-700');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

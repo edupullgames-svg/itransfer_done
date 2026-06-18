@@ -1,0 +1,1132 @@
+<?php
+/**
+ * MatchingEngine Class
+ * 
+ * Handles the core matching algorithm for the teacher transfer platform.
+ * 
+ * CORRECTED FORMULA (v4.0):
+ * 
+ * 1. ROLE MATCH (Required - disqualifying if different)
+ *    - Same role = PASS (allows scoring to continue)
+ *    - Different role = DISQUALIFIED (0% match)
+ * 
+ * 2. LOCATION SWAP COMPATIBILITY (50 points max)
+ *    - Perfect mutual swap (A→B, B→A) at region level: 35 points
+ *    - Perfect circuit-level mutual swap: +15 points bonus
+ *    - One-way match only: 15 points
+ *    - No match: 0 points
+ * 
+ * 3. TEACHING PREFERENCES (50 points max)
+ *    - Phase Match: 20 points (same phase = 20, adjacent = 10, other = 0)
+ *    - Grade Overlap: 15 points (proportional to grade overlap within phase)
+ *    - Subject Overlap: 15 points (proportional to subject overlap within phase)
+ * 
+ * Total possible score: 100 points
+ * 
+ * @package iTransfix
+ * @version 4.0 - FIXED: Added role matching, rebalanced weights for location priority
+ */
+
+class MatchingEngine
+{
+    private $pdo;
+    
+    const LOCATION_WEIGHT = 50;       // Was 30, now 50 (primary factor)
+    const LOCATION_REGION_SWAP = 35;  // Points for perfect regional mutual swap
+    const LOCATION_CIRCUIT_BONUS = 15; // Bonus for circuit-level match
+    const LOCATION_ONE_WAY = 15;      // Points for one-way match
+    
+    const TEACHING_WEIGHT = 50;       // Total teaching preference points
+    const PHASE_WEIGHT = 20;          // Was 40, now 20
+    const GRADE_WEIGHT = 15;          // NEW: Grade overlap scoring
+    const SUBJECT_WEIGHT = 15;        // Was 30, now 15
+    
+    // Match quality thresholds
+    const EXCELLENT_THRESHOLD = 80;
+    const GOOD_THRESHOLD = 60;
+    const FAIR_THRESHOLD = 40;
+    
+    const VALID_ROLES = ['teacher', 'principal', 'hod', 'secretary'];
+    
+    const PHASE_ADJACENCY = [
+        'junior primary' => ['upper primary'],
+        'upper primary' => ['junior primary', 'junior secondary'],
+        'junior secondary' => ['upper primary', 'senior secondary'],
+        'senior secondary' => ['junior secondary']
+    ];
+    
+    public function __construct($pdo)
+    {
+        $this->pdo = $pdo;
+    }
+    
+    /**
+     * Calculate matches for a specific user
+     * 
+     * @param int $userId User ID to find matches for
+     * @param int $limit Maximum number of matches to return
+     * @return array Array of match objects with scores
+     */
+    public function calculateMatches($userId, $limit = 50)
+    {
+        try {
+            // Get user's transfer request
+            $stmt = $this->pdo->prepare("
+                SELECT * FROM transfer_requests 
+                WHERE user_id = ? AND status IN ('active', 'open', 'pending')
+                LIMIT 1
+            ");
+            $stmt->execute([$userId]);
+            $userRequest = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$userRequest) {
+                return [
+                    'success' => false,
+                    'message' => 'No active transfer request found',
+                    'matches' => []
+                ];
+            }
+            
+            $userPhases = $this->loadUserTeachingPhasesFromNormalizedTables($userId);
+            
+            $stmt = $this->pdo->prepare("
+                SELECT 
+                    u.*,
+                    p.qualification,
+                    p.years_experience
+                FROM users u
+                LEFT JOIN profiles p ON u.id = p.user_id
+                WHERE u.id = ?
+            ");
+            $stmt->execute([$userId]);
+            $userProfile = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            $userRole = strtolower(trim($userProfile['role'] ?? 'teacher'));
+            
+            // Find potential matches (opposite direction transfers)
+            $stmt = $this->pdo->prepare("
+                SELECT 
+                    tr.*,
+                    u.id as matched_user_id,
+                    u.name,
+                    u.email,
+                    u.phone,
+                    u.role,
+                    u.gender,
+                    u.subscription_plan,
+                    p.qualification,
+                    p.years_experience
+                FROM transfer_requests tr
+                INNER JOIN users u ON tr.user_id = u.id
+                LEFT JOIN profiles p ON u.id = p.user_id
+                WHERE tr.user_id != ?
+                    AND tr.status IN ('active', 'open', 'pending')
+                    AND u.approval_status = 'approved'
+                    AND u.status = 'active'
+                    AND LOWER(TRIM(u.role)) = ?
+                LIMIT 200
+            ");
+            $stmt->execute([$userId, $userRole]);
+            $potentialMatches = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            $matches = [];
+            foreach ($potentialMatches as $candidate) {
+                $candidatePhases = $this->loadUserTeachingPhasesFromNormalizedTables($candidate['user_id']);
+                
+                $score = $this->calculateScore($userRequest, $userPhases, $candidate, $candidatePhases, $userRole);
+                
+                if ($score['total_score'] < 0) {
+                    continue;
+                }
+                
+                if ($score['total_score'] >= 20) { // Minimum threshold
+                    $matches[] = [
+                        'user_id' => $candidate['user_id'],
+                        'name' => $candidate['name'],
+                        'email' => $candidate['email'],
+                        'phone' => $candidate['phone'],
+                        'role' => $candidate['role'],
+                        'current_region' => $candidate['current_region'],
+                        'desired_region' => $candidate['desired_region'],
+                        'current_circuit' => $candidate['current_circuit'] ?? '',
+                        'desired_circuit' => $candidate['desired_circuit'] ?? '',
+                        'total_score' => $score['total_score'],
+                        'match_quality' => $score['match_quality'],
+                        'phase_score' => $score['phase_score'],
+                        'grade_score' => $score['grade_score'],
+                        'subject_score' => $score['subject_score'],
+                        'location_score' => $score['location_score'],
+                        'is_mutual' => $score['is_mutual'],
+                        'role_matched' => $score['role_matched'],
+                        'phase_breakdown' => $score['phase_breakdown'] ?? [],
+                        'debug_info' => $score['debug_info'] ?? null
+                    ];
+                }
+            }
+            
+            // Sort by total score descending
+            usort($matches, function($a, $b) {
+                return $b['total_score'] <=> $a['total_score'];
+            });
+            
+            // Limit results
+            $matches = array_slice($matches, 0, $limit);
+            
+            return [
+                'success' => true,
+                'matches' => $matches,
+                'total_found' => count($matches),
+                'user_phases_loaded' => $userPhases,
+                'user_role' => $userRole
+            ];
+            
+        } catch (Exception $e) {
+            error_log("MatchingEngine Error: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'Failed to calculate matches: ' . $e->getMessage(),
+                'matches' => []
+            ];
+        }
+    }
+    
+    /**
+     * NEW PRIMARY METHOD: Load teaching phases from normalized tables
+     * 
+     * This reads from user_phase_assignments, user_subjects, and user_grades tables
+     * which are the source of truth (NOT profiles.teaching_phases JSON)
+     * 
+     * Returns array like:
+     * [
+     *   'Upper Primary' => ['subjects' => ['Mathematics'], 'grades' => ['4', '7']],
+     *   'Junior Secondary' => ['subjects' => ['Accounting'], 'grades' => ['8', '9']]
+     * ]
+     */
+    private function loadUserTeachingPhasesFromNormalizedTables($userId)
+    {
+        $phases = [];
+        
+        try {
+            // First, get all phase assignments for this user
+            $stmt = $this->pdo->prepare("
+                SELECT 
+                    upa.phase_id,
+                    tp.name as phase_name,
+                    tp.slug as phase_slug
+                FROM user_phase_assignments upa
+                INNER JOIN teaching_phases tp ON upa.phase_id = tp.id
+                WHERE upa.user_id = ?
+                ORDER BY tp.id
+            ");
+            $stmt->execute([$userId]);
+            $userPhaseAssignments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Initialize phases from assignments
+            foreach ($userPhaseAssignments as $assignment) {
+                $phaseName = $assignment['phase_name'];
+                $phases[$phaseName] = [
+                    'phase_id' => $assignment['phase_id'],
+                    'subjects' => [],
+                    'grades' => []
+                ];
+            }
+            
+            // Get subjects for each phase from user_subjects table
+            $stmt = $this->pdo->prepare("
+                SELECT 
+                    us.phase_id,
+                    tp.name as phase_name,
+                    s.id as subject_id,
+                    s.name as subject_name
+                FROM user_subjects us
+                INNER JOIN subjects s ON us.subject_id = s.id
+                LEFT JOIN teaching_phases tp ON us.phase_id = tp.id
+                WHERE us.user_id = ?
+                ORDER BY tp.id, s.name
+            ");
+            $stmt->execute([$userId]);
+            $userSubjects = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            foreach ($userSubjects as $subj) {
+                $phaseName = $subj['phase_name'] ?? 'Unknown';
+                
+                // Create phase entry if it doesn't exist
+                if (!isset($phases[$phaseName])) {
+                    $phases[$phaseName] = [
+                        'phase_id' => $subj['phase_id'],
+                        'subjects' => [],
+                        'grades' => []
+                    ];
+                }
+                
+                // Add subject if not already present
+                if (!in_array($subj['subject_name'], $phases[$phaseName]['subjects'])) {
+                    $phases[$phaseName]['subjects'][] = $subj['subject_name'];
+                }
+            }
+            
+            // Get grades for each phase from user_grades table
+            $stmt = $this->pdo->prepare("
+                SELECT 
+                    ug.phase_id,
+                    tp.name as phase_name,
+                    g.id as grade_id,
+                    g.name as grade_name,
+                    g.grade_number
+                FROM user_grades ug
+                INNER JOIN grades g ON ug.grade_id = g.id
+                LEFT JOIN teaching_phases tp ON ug.phase_id = tp.id
+                WHERE ug.user_id = ?
+                ORDER BY tp.id, g.grade_number
+            ");
+            $stmt->execute([$userId]);
+            $userGrades = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            foreach ($userGrades as $grade) {
+                $phaseName = $grade['phase_name'] ?? 'Unknown';
+                
+                // Create phase entry if it doesn't exist
+                if (!isset($phases[$phaseName])) {
+                    $phases[$phaseName] = [
+                        'phase_id' => $grade['phase_id'],
+                        'subjects' => [],
+                        'grades' => []
+                    ];
+                }
+                
+                // Add grade (use grade_number or grade_name)
+                $gradeValue = $grade['grade_number'] ?? $grade['grade_name'];
+                if (!in_array($gradeValue, $phases[$phaseName]['grades'])) {
+                    $phases[$phaseName]['grades'][] = $gradeValue;
+                }
+            }
+            
+            // If no data found in normalized tables, fall back to profiles.teaching_phases JSON
+            if (empty($phases)) {
+                $phases = $this->loadUserTeachingPhasesFromProfileJSON($userId);
+            }
+            
+        } catch (Exception $e) {
+            error_log("loadUserTeachingPhasesFromNormalizedTables Error for user $userId: " . $e->getMessage());
+            // Fall back to profile JSON on error
+            $phases = $this->loadUserTeachingPhasesFromProfileJSON($userId);
+        }
+        
+        return $phases;
+    }
+    
+    /**
+     * FALLBACK METHOD: Load from profiles.teaching_phases JSON
+     * Only used if normalized tables are empty
+     */
+    private function loadUserTeachingPhasesFromProfileJSON($userId)
+    {
+        $phases = [];
+        
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT teaching_phases, subjects_taught, grades_taught
+                FROM profiles
+                WHERE user_id = ?
+            ");
+            $stmt->execute([$userId]);
+            $profile = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$profile) {
+                return $phases;
+            }
+            
+            // Try to parse teaching_phases JSON
+            if (!empty($profile['teaching_phases'])) {
+                $decoded = @json_decode($profile['teaching_phases'], true);
+                if (is_array($decoded)) {
+                    foreach ($decoded as $phaseName => $phaseData) {
+                        // Normalize phase name (handle kebab-case like "upper-primary")
+                        $normalizedPhaseName = ucwords(str_replace('-', ' ', $phaseName));
+                        
+                        $subjects = [];
+                        $grades = [];
+                        
+                        if (isset($phaseData['subjects'])) {
+                            $subjects = $this->normalizeArrayField($phaseData['subjects']);
+                        }
+                        
+                        if (isset($phaseData['grades'])) {
+                            $grades = $this->normalizeArrayField($phaseData['grades']);
+                        }
+                        
+                        if (!empty($subjects) || !empty($grades)) {
+                            $phases[$normalizedPhaseName] = [
+                                'subjects' => $subjects,
+                                'grades' => $grades
+                            ];
+                        }
+                    }
+                }
+            }
+            
+            // If still empty, try flat subjects_taught and grades_taught
+            if (empty($phases) && (!empty($profile['subjects_taught']) || !empty($profile['grades_taught']))) {
+                $subjects = $this->parseSubjects($profile['subjects_taught'] ?? '');
+                $grades = $this->parseGrades($profile['grades_taught'] ?? '');
+                
+                // Group grades into phases
+                $gradePhaseMap = $this->gradesToPhaseGroups($grades);
+                
+                // Assign subjects to phases
+                foreach ($gradePhaseMap as $phaseName => $phaseGrades) {
+                    $phases[$phaseName] = [
+                        'subjects' => $subjects,
+                        'grades' => $phaseGrades
+                    ];
+                }
+            }
+            
+        } catch (Exception $e) {
+            error_log("loadUserTeachingPhasesFromProfileJSON Error for user $userId: " . $e->getMessage());
+        }
+        
+        return $phases;
+    }
+    
+    /**
+     * REWRITTEN: Calculate compatibility score between two users
+     * 
+     * New formula prioritizes:
+     * 1. Role matching (REQUIRED - disqualified if different)
+     * 2. Location swap compatibility (50 points max)
+     * 3. Teaching preferences (50 points max)
+     * 
+     * @param array $userRequest Current user's transfer request
+     * @param array $userPhases Current user's teaching phases (from normalized tables)
+     * @param array $candidate Candidate user data
+     * @param array $candidatePhases Candidate's teaching phases (from normalized tables)
+     * @param string $userRole User's role for role matching
+     * @return array Score breakdown
+     */
+    private function calculateScore($userRequest, $userPhases, $candidate, $candidatePhases, $userRole)
+    {
+        // STEP 1: Role Matching (REQUIRED)
+        $candidateRole = strtolower(trim($candidate['role'] ?? 'teacher'));
+        $roleMatched = ($userRole === $candidateRole);
+        
+        // If roles don't match, return disqualified (-1)
+        if (!$roleMatched) {
+            return [
+                'total_score' => -1, // Disqualified
+                'match_quality' => 'disqualified',
+                'phase_score' => 0,
+                'grade_score' => 0,
+                'subject_score' => 0,
+                'location_score' => 0,
+                'is_mutual' => false,
+                'role_matched' => false,
+                'disqualification_reason' => "Role mismatch: $userRole vs $candidateRole",
+                'phase_breakdown' => [],
+                'debug_info' => [
+                    'user_role' => $userRole,
+                    'candidate_role' => $candidateRole
+                ]
+            ];
+        }
+        
+        // STEP 2: Location Score (50 points max - PRIMARY FACTOR)
+        $locationResult = $this->calculateLocationScore($userRequest, $candidate);
+        $locationScore = $locationResult['score'];
+        $isMutual = $locationResult['is_mutual'];
+        
+        // STEP 3: Teaching Preferences Score (50 points max)
+        $teachingResult = $this->calculateTeachingPreferencesScore($userPhases, $candidatePhases);
+        $phaseScore = $teachingResult['phase_score'];
+        $gradeScore = $teachingResult['grade_score'];
+        $subjectScore = $teachingResult['subject_score'];
+        $phaseBreakdown = $teachingResult['breakdown'];
+        
+        // Calculate total score
+        $totalScore = $locationScore + $phaseScore + $gradeScore + $subjectScore;
+        
+        // Determine match quality
+        if ($totalScore >= self::EXCELLENT_THRESHOLD) {
+            $quality = 'excellent';
+        } elseif ($totalScore >= self::GOOD_THRESHOLD) {
+            $quality = 'good';
+        } elseif ($totalScore >= self::FAIR_THRESHOLD) {
+            $quality = 'fair';
+        } else {
+            $quality = 'poor';
+        }
+        
+        return [
+            'total_score' => round($totalScore, 2),
+            'match_quality' => $quality,
+            'phase_score' => round($phaseScore, 2),
+            'grade_score' => round($gradeScore, 2),
+            'subject_score' => round($subjectScore, 2),
+            'location_score' => round($locationScore, 2),
+            'is_mutual' => $isMutual,
+            'role_matched' => true,
+            'phase_breakdown' => $phaseBreakdown,
+            'debug_info' => [
+                'user_phases_count' => count($userPhases),
+                'candidate_phases_count' => count($candidatePhases),
+                'user_phase_names' => array_keys($userPhases),
+                'candidate_phase_names' => array_keys($candidatePhases),
+                'user_role' => $userRole,
+                'candidate_role' => $candidateRole,
+                'location_breakdown' => $locationResult
+            ]
+        ];
+    }
+    
+    /**
+     * REWRITTEN: Calculate location compatibility score (max 50 points)
+     * 
+     * New scoring:
+     * - Perfect mutual swap at region level: 35 points
+     * - Perfect circuit-level mutual swap: +15 points bonus (total 50)
+     * - One-way match: 15 points
+     * - Same desired region: 5 points
+     */
+    private function calculateLocationScore($userRequest, $candidate)
+    {
+        $score = 0;
+        $isMutual = false;
+        $matchType = 'none';
+        
+        $userCurrentRegion = strtolower(trim($userRequest['current_region'] ?? ''));
+        $userDesiredRegion = strtolower(trim($userRequest['desired_region'] ?? ''));
+        $candCurrentRegion = strtolower(trim($candidate['current_region'] ?? ''));
+        $candDesiredRegion = strtolower(trim($candidate['desired_region'] ?? ''));
+        
+        $userCurrentCircuit = $this->normalizeCircuit($userRequest['current_circuit'] ?? '');
+        $userDesiredCircuit = $this->normalizeCircuit($userRequest['desired_circuit'] ?? '');
+        $candCurrentCircuit = $this->normalizeCircuit($candidate['current_circuit'] ?? '');
+        $candDesiredCircuit = $this->normalizeCircuit($candidate['desired_circuit'] ?? '');
+        
+        // Perfect mutual swap (I want where you are AND you want where I am)
+        if ($userDesiredRegion === $candCurrentRegion && $userCurrentRegion === $candDesiredRegion) {
+            $score = self::LOCATION_REGION_SWAP; // 35 points for regional swap
+            $isMutual = true;
+            $matchType = 'perfect_regional_swap';
+            
+            // Circuit bonus for perfect swap (both circuits match)
+            if (!empty($userDesiredCircuit) && !empty($candCurrentCircuit) &&
+                $userDesiredCircuit === $candCurrentCircuit &&
+                !empty($userCurrentCircuit) && !empty($candDesiredCircuit) &&
+                $userCurrentCircuit === $candDesiredCircuit) {
+                $score += self::LOCATION_CIRCUIT_BONUS; // +15 points for circuit match
+                $matchType = 'perfect_circuit_swap';
+            }
+        }
+        // One-way match (user wants where candidate is)
+        elseif ($userDesiredRegion === $candCurrentRegion) {
+            $score = self::LOCATION_ONE_WAY; // 15 points
+            $matchType = 'one_way_user_to_candidate';
+        }
+        // Reverse one-way match (candidate wants where user is)
+        elseif ($userCurrentRegion === $candDesiredRegion) {
+            $score = self::LOCATION_ONE_WAY; // 15 points
+            $matchType = 'one_way_candidate_to_user';
+        }
+        // Same desired region (both want same place - minimal compatibility)
+        elseif ($userDesiredRegion === $candDesiredRegion && !empty($userDesiredRegion)) {
+            $score = 5; // 5 points
+            $matchType = 'same_desired_region';
+        }
+        
+        return [
+            'score' => min($score, self::LOCATION_WEIGHT), // Cap at 50
+            'is_mutual' => $isMutual,
+            'match_type' => $matchType,
+            'user_current_region' => $userCurrentRegion,
+            'user_desired_region' => $userDesiredRegion,
+            'candidate_current_region' => $candCurrentRegion,
+            'candidate_desired_region' => $candDesiredRegion
+        ];
+    }
+    
+    /**
+     * NEW: Calculate teaching preferences score (phase + grade + subject)
+     * 
+     * Scoring:
+     * - Phase Match: 20 points (same phase = 20, adjacent = 10, other = 0)
+     * - Grade Overlap: 15 points (proportional to grade overlap within matching phases)
+     * - Subject Overlap: 15 points (proportional to subject overlap within matching phases)
+     */
+    private function calculateTeachingPreferencesScore($userPhases, $candidatePhases)
+    {
+        if (empty($userPhases) || empty($candidatePhases)) {
+            return [
+                'phase_score' => 0,
+                'grade_score' => 0,
+                'subject_score' => 0,
+                'breakdown' => [],
+                'debug' => 'Empty phases - user: ' . count($userPhases) . ', candidate: ' . count($candidatePhases)
+            ];
+        }
+        
+        // Normalize phase names for comparison
+        $userPhaseNamesNormalized = [];
+        foreach ($userPhases as $name => $data) {
+            $normalized = strtolower(trim($name));
+            $userPhaseNamesNormalized[$normalized] = $name;
+        }
+        
+        $candidatePhaseNamesNormalized = [];
+        foreach ($candidatePhases as $name => $data) {
+            $normalized = strtolower(trim($name));
+            $candidatePhaseNamesNormalized[$normalized] = $name;
+        }
+        
+        // Find matching phases (case-insensitive comparison)
+        $matchingNormalizedPhases = array_intersect(
+            array_keys($userPhaseNamesNormalized), 
+            array_keys($candidatePhaseNamesNormalized)
+        );
+        $matchingPhaseCount = count($matchingNormalizedPhases);
+        $userPhaseCount = count($userPhaseNamesNormalized);
+        
+        // PHASE SCORE (max 20 points)
+        $phaseScore = 0;
+        if ($userPhaseCount > 0 && $matchingPhaseCount > 0) {
+            // Full 20 points if candidate teaches ALL of user's phases
+            $phaseScore = self::PHASE_WEIGHT * ($matchingPhaseCount / $userPhaseCount);
+        } elseif ($userPhaseCount > 0 && $matchingPhaseCount === 0) {
+            // Check for adjacent phase matching (partial credit)
+            $adjacentCount = 0;
+            foreach (array_keys($userPhaseNamesNormalized) as $userPhase) {
+                $adjacentPhases = self::PHASE_ADJACENCY[$userPhase] ?? [];
+                foreach ($adjacentPhases as $adjacentPhase) {
+                    if (isset($candidatePhaseNamesNormalized[$adjacentPhase])) {
+                        $adjacentCount++;
+                        break;
+                    }
+                }
+            }
+            if ($adjacentCount > 0) {
+                // Half points for adjacent phases
+                $phaseScore = (self::PHASE_WEIGHT / 2) * ($adjacentCount / $userPhaseCount);
+            }
+        }
+        
+        // GRADE AND SUBJECT SCORES (calculated within matching phases)
+        $gradeScoreTotal = 0;
+        $subjectScoreTotal = 0;
+        $phaseBreakdown = [];
+        
+        if ($matchingPhaseCount > 0) {
+            foreach ($matchingNormalizedPhases as $normalizedPhaseName) {
+                $userPhaseName = $userPhaseNamesNormalized[$normalizedPhaseName];
+                $candidatePhaseName = $candidatePhaseNamesNormalized[$normalizedPhaseName];
+                
+                $userSubjects = $userPhases[$userPhaseName]['subjects'] ?? [];
+                $candidateSubjects = $candidatePhases[$candidatePhaseName]['subjects'] ?? [];
+                $userGrades = $userPhases[$userPhaseName]['grades'] ?? [];
+                $candidateGrades = $candidatePhases[$candidatePhaseName]['grades'] ?? [];
+                
+                // Normalize subjects for comparison
+                $userSubjectsNormalized = array_filter(array_map(function($s) {
+                    return strtolower(trim($s));
+                }, $userSubjects));
+                $candidateSubjectsNormalized = array_filter(array_map(function($s) {
+                    return strtolower(trim($s));
+                }, $candidateSubjects));
+                
+                // Normalize grades for comparison
+                $userGradesNormalized = array_filter(array_map(function($g) {
+                    return (string)$g;
+                }, $userGrades));
+                $candidateGradesNormalized = array_filter(array_map(function($g) {
+                    return (string)$g;
+                }, $candidateGrades));
+                
+                // Calculate GRADE overlap for this phase
+                $matchingGrades = array_intersect($userGradesNormalized, $candidateGradesNormalized);
+                $gradeMatchPercent = 0;
+                if (count($userGradesNormalized) > 0) {
+                    $gradeMatchPercent = (count($matchingGrades) / count($userGradesNormalized)) * 100;
+                } elseif (count($candidateGradesNormalized) > 0) {
+                    $gradeMatchPercent = 50; // Partial credit if user has no grades but candidate does
+                }
+                $gradeScoreTotal += $gradeMatchPercent;
+                
+                // Calculate SUBJECT overlap for this phase
+                $matchingSubjects = array_intersect($userSubjectsNormalized, $candidateSubjectsNormalized);
+                $subjectMatchPercent = 0;
+                if (count($userSubjectsNormalized) > 0) {
+                    $subjectMatchPercent = (count($matchingSubjects) / count($userSubjectsNormalized)) * 100;
+                } elseif (count($candidateSubjectsNormalized) > 0) {
+                    $subjectMatchPercent = 50; // Partial credit
+                }
+                $subjectScoreTotal += $subjectMatchPercent;
+                
+                // Store breakdown for display
+                $phaseBreakdown[] = [
+                    'phase' => $userPhaseName,
+                    'user_subjects' => $userSubjects,
+                    'candidate_subjects' => $candidateSubjects,
+                    'matching_subjects' => array_values($matchingSubjects),
+                    'matching_subjects_count' => count($matchingSubjects),
+                    'user_grades' => $userGrades,
+                    'candidate_grades' => $candidateGrades,
+                    'matching_grades' => array_values($matchingGrades),
+                    'matching_grades_count' => count($matchingGrades),
+                    'grade_match_percent' => round($gradeMatchPercent, 1),
+                    'subject_match_percent' => round($subjectMatchPercent, 1)
+                ];
+            }
+            
+            // Average scores across all matching phases
+            $averageGradePercent = $gradeScoreTotal / $matchingPhaseCount;
+            $averageSubjectPercent = $subjectScoreTotal / $matchingPhaseCount;
+            
+            $gradeScore = self::GRADE_WEIGHT * ($averageGradePercent / 100);
+            $subjectScore = self::SUBJECT_WEIGHT * ($averageSubjectPercent / 100);
+        } else {
+            $gradeScore = 0;
+            $subjectScore = 0;
+        }
+        
+        return [
+            'phase_score' => $phaseScore,
+            'grade_score' => $gradeScore,
+            'subject_score' => $subjectScore,
+            'breakdown' => $phaseBreakdown
+        ];
+    }
+    
+    /**
+     * Normalize circuit names for comparison
+     * Handles variations like "Oshakati" vs "Oshakati Circuit"
+     */
+    private function normalizeCircuit($circuit)
+    {
+        $circuit = strtolower(trim($circuit));
+        // Remove common suffixes
+        $circuit = preg_replace('/\s+(circuit|cluster|area)$/i', '', $circuit);
+        return $circuit;
+    }
+    
+    /**
+     * Check for mutual swap with case-insensitive comparison
+     */
+    private function checkMutualSwap($userRequest, $candidate)
+    {
+        $userDesired = strtolower(trim($userRequest['desired_region'] ?? ''));
+        $userCurrent = strtolower(trim($userRequest['current_region'] ?? ''));
+        $candDesired = strtolower(trim($candidate['desired_region'] ?? ''));
+        $candCurrent = strtolower(trim($candidate['current_region'] ?? ''));
+        
+        return ($userDesired === $candCurrent && $userCurrent === $candDesired);
+    }
+    
+    /**
+     * Parse grades from JSON or comma-separated string
+     */
+    private function parseGrades($gradesString)
+    {
+        if (empty($gradesString)) {
+            return [];
+        }
+        
+        // Try JSON decode first
+        $decoded = @json_decode($gradesString, true);
+        if (is_array($decoded)) {
+            return array_map('strval', $decoded);
+        }
+        
+        // Parse comma-separated
+        $grades = explode(',', $gradesString);
+        $grades = array_map(function($g) {
+            return trim(preg_replace('/[^0-9]/', '', $g));
+        }, $grades);
+        
+        return array_filter($grades, function($g) {
+            return $g >= 1 && $g <= 12;
+        });
+    }
+    
+    /**
+     * Group grades into phases
+     * Returns: ['Upper Primary' => ['4', '7'], 'Junior Secondary' => ['8', '9']]
+     */
+    private function gradesToPhaseGroups($grades)
+    {
+        $phaseGroups = [];
+        
+        foreach ($grades as $grade) {
+            $gradeNum = (int)$grade;
+            $phase = $this->gradeToPhase($gradeNum);
+            if ($phase) {
+                if (!isset($phaseGroups[$phase])) {
+                    $phaseGroups[$phase] = [];
+                }
+                $phaseGroups[$phase][] = $grade;
+            }
+        }
+        
+        return $phaseGroups;
+    }
+    
+    /**
+     * Convert single grade to phase name
+     */
+    private function gradeToPhase($grade)
+    {
+        if ($grade >= 1 && $grade <= 3) {
+            return 'Junior Primary';
+        } elseif ($grade >= 4 && $grade <= 7) {
+            return 'Upper Primary';
+        } elseif ($grade >= 8 && $grade <= 9) {
+            return 'Junior Secondary';
+        } elseif ($grade >= 10 && $grade <= 12) {
+            return 'Senior Secondary';
+        }
+        return null;
+    }
+    
+    /**
+     * Parse subjects from JSON or comma-separated string
+     */
+    private function parseSubjects($subjectsString)
+    {
+        if (empty($subjectsString)) {
+            return [];
+        }
+        
+        // Try JSON decode first
+        $decoded = @json_decode($subjectsString, true);
+        if (is_array($decoded)) {
+            return array_map('trim', $decoded);
+        }
+        
+        // Parse comma-separated
+        $subjects = explode(',', $subjectsString);
+        return array_map('trim', $subjects);
+    }
+    
+    /**
+     * Batch calculate and store matches for all active users
+     * Run this via cron job nightly
+     */
+    public function batchCalculateMatches()
+    {
+        try {
+            // Get all users with active transfer requests
+            $stmt = $this->pdo->query("
+                SELECT DISTINCT user_id 
+                FROM transfer_requests 
+                WHERE status IN ('active', 'open', 'pending')
+            ");
+            $userIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            
+            $processed = 0;
+            $errors = 0;
+            
+            foreach ($userIds as $userId) {
+                $result = $this->calculateMatches($userId);
+                
+                if ($result['success']) {
+                    // Store matches in match_scores table
+                    $this->storeMatches($userId, $result['matches']);
+                    $processed++;
+                } else {
+                    $errors++;
+                    error_log("Failed to calculate matches for user $userId: " . ($result['message'] ?? 'Unknown error'));
+                }
+            }
+            
+            return [
+                'success' => true,
+                'processed' => $processed,
+                'errors' => $errors,
+                'total' => count($userIds)
+            ];
+            
+        } catch (Exception $e) {
+            error_log("Batch matching error: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => $e->getMessage()
+            ];
+        }
+    }
+    
+    /**
+     * Store calculated matches in database
+     * Added grade_score to stored data
+     */
+    private function storeMatches($userId, $matches)
+    {
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT id FROM transfer_requests 
+                WHERE user_id = ? AND status IN ('active', 'open', 'pending')
+                LIMIT 1
+            ");
+            $stmt->execute([$userId]);
+            $userRequestId = $stmt->fetchColumn();
+            
+            if (!$userRequestId) {
+                error_log("MatchingEngine::storeMatches - Cannot store matches for user $userId - no active transfer request");
+                return;
+            }
+            
+            // Clear old matches for this user
+            $stmt = $this->pdo->prepare("DELETE FROM match_scores WHERE user_a_id = ?");
+            $stmt->execute([$userId]);
+            
+            $stmt = $this->pdo->prepare("
+                INSERT INTO match_scores (
+                    user_a_id, user_b_id, request_a_id, request_b_id,
+                    total_score, match_quality,
+                    phase_score, subject_score, location_score,
+                    is_mutual_match, phase_breakdown, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+            ");
+            
+            foreach ($matches as $match) {
+                // Get match user's transfer request ID
+                $matchRequestStmt = $this->pdo->prepare("
+                    SELECT id FROM transfer_requests 
+                    WHERE user_id = ? AND status IN ('active', 'open', 'pending')
+                    LIMIT 1
+                ");
+                $matchRequestStmt->execute([$match['user_id']]);
+                $matchRequestId = $matchRequestStmt->fetchColumn();
+                
+                if (!$matchRequestId) {
+                    error_log("MatchingEngine::storeMatches - Skipping match for user {$match['user_id']} - no active transfer request");
+                    continue;
+                }
+                
+                $breakdownData = $match['phase_breakdown'] ?? [];
+                $breakdownData['grade_score'] = $match['grade_score'] ?? 0;
+                $breakdownData['role_matched'] = $match['role_matched'] ?? true;
+                $phaseBreakdownJson = json_encode($breakdownData);
+                
+                $stmt->execute([
+                    $userId,
+                    $match['user_id'],
+                    $userRequestId,
+                    $matchRequestId,
+                    $match['total_score'],
+                    $match['match_quality'],
+                    $match['phase_score'],
+                    $match['subject_score'],
+                    $match['location_score'],
+                    $match['is_mutual'] ? 1 : 0,
+                    $phaseBreakdownJson
+                ]);
+            }
+        } catch (Exception $e) {
+            error_log("MatchingEngine::storeMatches error: " . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Calculate and store matches for a specific user
+     * Wrapper method used by admin APIs
+     * 
+     * @param int $userId User ID to calculate matches for
+     * @return array Result with success status and match count
+     */
+    public function calculateMatchesForUser($userId)
+    {
+        try {
+            $result = $this->calculateMatches($userId);
+            
+            if ($result['success'] && !empty($result['matches'])) {
+                $this->storeMatches($userId, $result['matches']);
+                
+                return [
+                    'success' => true,
+                    'matches_calculated' => count($result['matches']),
+                    'message' => 'Matches calculated and stored successfully',
+                    'user_phases' => $result['user_phases_loaded'] ?? [],
+                    'user_role' => $result['user_role'] ?? 'teacher'
+                ];
+            } elseif ($result['success'] && empty($result['matches'])) {
+                return [
+                    'success' => true,
+                    'matches_calculated' => 0,
+                    'message' => 'No matches found for this user',
+                    'user_phases' => $result['user_phases_loaded'] ?? [],
+                    'user_role' => $result['user_role'] ?? 'teacher'
+                ];
+            } else {
+                return [
+                    'success' => false,
+                    'message' => $result['message'] ?? 'Failed to calculate matches'
+                ];
+            }
+            
+        } catch (Exception $e) {
+            error_log("calculateMatchesForUser Error: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => $e->getMessage()
+            ];
+        }
+    }
+    
+    /**
+     * NEW DEBUG METHOD: Get detailed phase data for a user
+     * Useful for debugging why matches aren't calculated correctly
+     */
+    public function debugUserPhases($userId)
+    {
+        return [
+            'user_id' => $userId,
+            'normalized_tables' => $this->loadUserTeachingPhasesFromNormalizedTables($userId),
+            'profile_json' => $this->loadUserTeachingPhasesFromProfileJSON($userId)
+        ];
+    }
+    
+    /**
+     * NEW: Debug method to calculate and explain match between two specific users
+     * Returns detailed breakdown of scoring
+     */
+    public function debugMatchBetweenUsers($userIdA, $userIdB)
+    {
+        try {
+            // Get user A's data
+            $stmt = $this->pdo->prepare("
+                SELECT 
+                    tr.*,
+                    u.id as user_id,
+                    u.name,
+                    u.role,
+                    u.email
+                FROM transfer_requests tr
+                INNER JOIN users u ON tr.user_id = u.id
+                WHERE u.id = ?
+                LIMIT 1
+            ");
+            $stmt->execute([$userIdA]);
+            $userA = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            $stmt->execute([$userIdB]);
+            $userB = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$userA || !$userB) {
+                return [
+                    'success' => false,
+                    'message' => 'One or both users not found or have no transfer requests'
+                ];
+            }
+            
+            $phasesA = $this->loadUserTeachingPhasesFromNormalizedTables($userIdA);
+            $phasesB = $this->loadUserTeachingPhasesFromNormalizedTables($userIdB);
+            
+            $roleA = strtolower(trim($userA['role'] ?? 'teacher'));
+            
+            $score = $this->calculateScore($userA, $phasesA, $userB, $phasesB, $roleA);
+            
+            return [
+                'success' => true,
+                'user_a' => [
+                    'id' => $userIdA,
+                    'name' => $userA['name'],
+                    'role' => $userA['role'],
+                    'current_region' => $userA['current_region'],
+                    'desired_region' => $userA['desired_region'],
+                    'current_circuit' => $userA['current_circuit'] ?? '',
+                    'desired_circuit' => $userA['desired_circuit'] ?? '',
+                    'phases' => $phasesA
+                ],
+                'user_b' => [
+                    'id' => $userIdB,
+                    'name' => $userB['name'],
+                    'role' => $userB['role'],
+                    'current_region' => $userB['current_region'],
+                    'desired_region' => $userB['desired_region'],
+                    'current_circuit' => $userB['current_circuit'] ?? '',
+                    'desired_circuit' => $userB['desired_circuit'] ?? '',
+                    'phases' => $phasesB
+                ],
+                'score_breakdown' => $score,
+                'formula_explanation' => [
+                    'location_weight' => self::LOCATION_WEIGHT . ' points max (35 for region swap + 15 circuit bonus)',
+                    'phase_weight' => self::PHASE_WEIGHT . ' points max',
+                    'grade_weight' => self::GRADE_WEIGHT . ' points max',
+                    'subject_weight' => self::SUBJECT_WEIGHT . ' points max',
+                    'total_possible' => 100
+                ]
+            ];
+            
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage()
+            ];
+        }
+    }
+    
+    /**
+     * New helper method to normalize array fields that could be:
+     * - A simple array of strings: ["Math", "English"]
+     * - An array of objects: [{"id": 1, "name": "Math"}, {"id": 2, "name": "English"}]
+     * - A comma-separated string: "Math, English"
+     * - An array of arrays: [["Math"], ["English"]]
+     * - Mixed nested structures
+     */
+    private function normalizeArrayField($field)
+    {
+        $result = [];
+        
+        if (is_string($field)) {
+            // Comma-separated string
+            $result = array_filter(array_map('trim', explode(',', $field)));
+        } elseif (is_array($field)) {
+            foreach ($field as $item) {
+                if (is_string($item)) {
+                    // Simple string
+                    $trimmed = trim($item);
+                    if (!empty($trimmed)) {
+                        $result[] = $trimmed;
+                    }
+                } elseif (is_numeric($item)) {
+                    // Numeric value (grade number)
+                    $result[] = (string)$item;
+                } elseif (is_array($item)) {
+                    // Nested array - could be object with name/id
+                    if (isset($item['name'])) {
+                        $result[] = trim($item['name']);
+                    } elseif (isset($item['subject_name'])) {
+                        $result[] = trim($item['subject_name']);
+                    } elseif (isset($item['grade_level'])) {
+                        $result[] = (string)$item['grade_level'];
+                    } elseif (isset($item['id'])) {
+                        $result[] = (string)$item['id'];
+                    } else {
+                        // Flatten nested array
+                        foreach ($item as $subItem) {
+                            if (is_string($subItem)) {
+                                $trimmed = trim($subItem);
+                                if (!empty($trimmed)) {
+                                    $result[] = $trimmed;
+                                }
+                            } elseif (is_numeric($subItem)) {
+                                $result[] = (string)$subItem;
+                            }
+                        }
+                    }
+                } elseif (is_object($item)) {
+                    // Object with name property
+                    if (isset($item->name)) {
+                        $result[] = trim($item->name);
+                    } elseif (isset($item->subject_name)) {
+                        $result[] = trim($item->subject_name);
+                    } elseif (isset($item->grade_level)) {
+                        $result[] = (string)$item->grade_level;
+                    } elseif (isset($item->id)) {
+                        $result[] = (string)$item->id;
+                    }
+                }
+            }
+        }
+        
+        return array_values(array_unique($result));
+    }
+}
